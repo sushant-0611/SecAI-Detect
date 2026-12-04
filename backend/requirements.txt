@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+pydantic
+pydantic-settings
+pymongo
+python-jose
+passlib
+python-multipart
+reportlab
+requests
+numpy
+pandas
+scikit-learn
+pytest
+httpx
+bandit
+semgrep
