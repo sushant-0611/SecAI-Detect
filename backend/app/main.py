@@ -7,6 +7,7 @@ from app.core.config import settings
 from app.database.mongodb import db_instance, get_database, close_mongo_connection
 from app.database.indexes import create_mongodb_indexes
 from app.api.routes import auth, scans, findings, reports, dashboard
+from app.services.ml_service import ml_service
 
 FRONTEND_DIST = os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "frontend", "dist")
@@ -56,10 +57,14 @@ def read_status():
 @app.get("/health")
 def health_check():
     get_database()
+    model = ml_service.info()
     return {
         "status": "healthy",
         "database": db_instance.backend,
+        "database_target": db_instance.target,
         "ai_engine": "enabled" if settings.ENABLE_AI_ENGINE else "disabled",
+        "ml_model": model["model_name"] if model["available"] else "unavailable",
+        "ml_available": model["available"],
     }
 
 

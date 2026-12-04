@@ -78,7 +78,12 @@ def test_full_scan_report_flow():
 
     first = scan["findings"][0]
     assert first["explanation"]["important_tokens"]
-    assert first["explanation"]["model_name"] == "Heuristic-Token-Attribution-Engine"
+    assert first["explanation"]["model_name"] in {
+        "SecAI-CWE-Detectors",
+        "Heuristic-Token-Attribution-Engine",
+    }
+    assert first["ml_probability"] is not None
+    assert 0.0 <= first["ml_probability"] <= 1.0
 
     scan_id = scan["id"]
 
@@ -108,6 +113,13 @@ def test_full_scan_report_flow():
     assert stats.status_code == 200
     assert stats.json()["language_distribution"]["python"] == 1
     assert stats.json()["recent_scans"][0]["id"] == scan_id
+    metrics = stats.json()["model_metrics"]
+    assert metrics["detection_categories"] == 6
+    assert metrics["supported_languages"] == ["python", "java", "php"]
+
+    model_card = client.get("/api/dashboard/model", headers=headers)
+    assert model_card.status_code == 200
+    assert model_card.json()["model"]["available"] is True
 
     report = client.post("/api/reports/generate", json={"scan_id": scan_id}, headers=headers)
     assert report.status_code == 200, report.text

@@ -14,6 +14,7 @@ class AIExplanationResponse(BaseModel):
     shap_values: Optional[List[float]] = None
     lime_explanation: Optional[Dict[str, float]] = None
     explanation_summary: str
+    model_confidence: Optional[float] = None
     created_at: datetime
 
 class FindingResponse(BaseModel):
@@ -31,6 +32,8 @@ class FindingResponse(BaseModel):
     security_impact: str
     detection_method: str
     ai_confidence: Optional[float] = None
+    ml_probability: Optional[float] = None
+    ml_label: Optional[str] = None
     suggested_fix: str
     references: List[str]
     created_at: datetime

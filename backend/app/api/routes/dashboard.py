@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 from app.database.mongodb import get_database
 from app.dependencies.auth import get_current_user
+from app.services.ml_service import ml_service
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
@@ -52,15 +53,47 @@ def get_dashboard_statistics(current_user: dict = Depends(get_current_user)):
             "created_at": s.get("created_at")
         })
 
+    info = ml_service.info()
+    model_metrics = ml_service.metrics()
+    per_language = (model_metrics or {}).get("evaluation", {}).get("per_language", {})
+
     return {
         "language_distribution": language_stats,
         "recent_scans": recent_scans,
         "model_metrics": {
-            "model_name": "Heuristic-Token-Attribution-Engine",
-            "model_version": "1.0.0",
-            "detection_engine": "Rule-based static analysis",
-            "explanation_method": "Deterministic token attribution (SHAP-style)",
-            "supported_languages": ["python", "java", "php"],
-            "detection_categories": 6
-        }
+            "model_name": info["model_name"],
+            "model_version": info["model_version"],
+            "available": info["available"],
+            "trained_at": info.get("trained_at"),
+            "detection_engine": "Hybrid: rule-based static analysis + per-CWE ML detectors",
+            "explanation_method": "Linear coefficient attribution (TF-IDF + structural features)",
+            "supported_languages": info.get("languages") or ["python", "java", "php"],
+            "detection_categories": len(info.get("labels") or []) or 6,
+            "mean_roc_auc": info.get("mean_roc_auc"),
+            "cwe_attribution_accuracy": info.get("cwe_attribution_accuracy"),
+            "evaluation_protocol": info.get("evaluation_protocol"),
+            "per_language": {
+                language: {
+                    "mean_roc_auc": values.get("mean_roc_auc"),
+                    "cwe_attribution_accuracy": values.get("cwe_attribution_accuracy"),
+                }
+                for language, values in per_language.items()
+            },
+        },
+    }
+
+
+@router.get("/model")
+def get_model_card(current_user: dict = Depends(get_current_user)):
+    return {
+        "model": ml_service.info(),
+        "metrics": ml_service.metrics(),
+        "supported_vulnerabilities": {
+            "SQL Injection": "CWE-89",
+            "Cross-Site Scripting (XSS)": "CWE-79",
+            "Hardcoded Credentials": "CWE-798",
+            "Command Injection": "CWE-78",
+            "Path Traversal": "CWE-22",
+            "Weak Cryptographic Algorithm": "CWE-327",
+        },
     }

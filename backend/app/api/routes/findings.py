@@ -31,6 +31,7 @@ def get_all_findings(current_user: dict = Depends(get_current_user)):
                 shap_values=exp.get("shap_values"),
                 lime_explanation=exp.get("lime_explanation"),
                 explanation_summary=exp.get("explanation_summary", ""),
+                model_confidence=exp.get("model_confidence"),
                 created_at=exp.get("created_at")
             )
 
@@ -49,6 +50,8 @@ def get_all_findings(current_user: dict = Depends(get_current_user)):
             security_impact=f.get("security_impact"),
             detection_method=f.get("detection_method"),
             ai_confidence=f.get("ai_confidence"),
+            ml_probability=f.get("ml_probability"),
+            ml_label=f.get("ml_label"),
             suggested_fix=f.get("suggested_fix"),
             references=f.get("references", []),
             created_at=f.get("created_at"),
@@ -80,6 +83,7 @@ def get_finding_detail(finding_id: str, current_user: dict = Depends(get_current
             shap_values=exp.get("shap_values"),
             lime_explanation=exp.get("lime_explanation"),
             explanation_summary=exp.get("explanation_summary", ""),
+            model_confidence=exp.get("model_confidence"),
             created_at=exp.get("created_at")
         )
 
@@ -98,6 +102,8 @@ def get_finding_detail(finding_id: str, current_user: dict = Depends(get_current
         security_impact=f.get("security_impact"),
         detection_method=f.get("detection_method"),
         ai_confidence=f.get("ai_confidence"),
+        ml_probability=f.get("ml_probability"),
+        ml_label=f.get("ml_label"),
         suggested_fix=f.get("suggested_fix"),
         references=f.get("references", []),
         created_at=f.get("created_at"),

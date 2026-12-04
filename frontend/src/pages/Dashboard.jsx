@@ -54,6 +54,10 @@ export const Dashboard = () => {
     ? Object.entries(stats.language_distribution).map(([lang, count]) => ({ lang: lang.toUpperCase(), count }))
     : [];
 
+  const model = stats?.model_metrics;
+  const formatPct = (value) => (value == null ? '—' : `${(value * 100).toFixed(1)}%`);
+  const languageMetrics = model?.per_language ? Object.entries(model.per_language) : [];
+
   return (
     <div className="space-y-8">
       {/* Top Header banner */}
@@ -163,6 +167,64 @@ export const Dashboard = () => {
           </div>
         </div>
       </div>
+
+      {/* Trained Model Performance */}
+      {model && (
+        <div className="bg-[#172033] border border-[#1E293B] rounded-2xl p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div className="flex items-center space-x-3">
+              <div className="p-2.5 bg-[#06B6D4]/15 rounded-xl text-[#06B6D4]">
+                <Cpu className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white">Trained Detection Model</h3>
+                <p className="text-xs text-slate-400">
+                  {model.model_name} v{model.model_version} · {model.detection_engine}
+                </p>
+              </div>
+            </div>
+            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+              model.available ? 'bg-[#22C55E]/15 text-[#22C55E]' : 'bg-[#EF4444]/15 text-[#EF4444]'
+            }`}>
+              {model.available ? 'Active' : 'Model unavailable'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+            <div className="bg-[#111827] border border-[#1E293B] rounded-xl p-4">
+              <p className="text-[11px] text-slate-400 font-semibold">Mean ROC AUC (grouped CV)</p>
+              <p className="text-2xl font-bold text-white mt-1">{model.mean_roc_auc != null ? model.mean_roc_auc.toFixed(3) : '—'}</p>
+            </div>
+            <div className="bg-[#111827] border border-[#1E293B] rounded-xl p-4">
+              <p className="text-[11px] text-slate-400 font-semibold">CWE Attribution Accuracy</p>
+              <p className="text-2xl font-bold text-white mt-1">{formatPct(model.cwe_attribution_accuracy)}</p>
+            </div>
+            <div className="bg-[#111827] border border-[#1E293B] rounded-xl p-4">
+              <p className="text-[11px] text-slate-400 font-semibold">Supported Languages / CWEs</p>
+              <p className="text-2xl font-bold text-white mt-1">
+                {(model.supported_languages || []).length} / {model.detection_categories}
+              </p>
+            </div>
+          </div>
+
+          {languageMetrics.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {languageMetrics.map(([language, values]) => (
+                <div key={language} className="flex items-center justify-between bg-[#111827]/60 border border-[#1E293B] rounded-xl px-4 py-3">
+                  <span className="text-xs uppercase font-semibold text-[#06B6D4]">{language}</span>
+                  <span className="text-xs text-slate-400">
+                    AUC <span className="text-white font-semibold">{values.mean_roc_auc != null ? values.mean_roc_auc.toFixed(3) : '—'}</span>
+                    {' · '}
+                    Attr. <span className="text-white font-semibold">{formatPct(values.cwe_attribution_accuracy)}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <p className="text-[11px] text-slate-500 mt-4">{model.evaluation_protocol}. Scores validate rule findings; they are not a stand-alone detector.</p>
+        </div>
+      )}
 
       {/* Recent Scans Table */}
       <div className="bg-[#172033] border border-[#1E293B] rounded-2xl p-6">

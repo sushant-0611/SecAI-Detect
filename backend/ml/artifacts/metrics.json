@@ -1,0 +1,258 @@
+{
+  "model_name": "SecAI-CWE-Detectors",
+  "model_version": "1.0.0",
+  "algorithm": "Per-CWE logistic regression over word TF-IDF, char TF-IDF and structural security features",
+  "trained_at": "2026-12-04T20:34:39.328699+00:00",
+  "languages": [
+    "python",
+    "java",
+    "php"
+  ],
+  "labels": [
+    "CWE-89",
+    "CWE-79",
+    "CWE-798",
+    "CWE-78",
+    "CWE-22",
+    "CWE-327"
+  ],
+  "dataset": {
+    "samples": 1620,
+    "groups": 162,
+    "templates": 162,
+    "per_language": {
+      "python": 540,
+      "java": 540,
+      "php": 540
+    },
+    "per_label": {
+      "safe": 540,
+      "CWE-89": 180,
+      "CWE-79": 180,
+      "CWE-798": 180,
+      "CWE-78": 180,
+      "CWE-22": 180,
+      "CWE-327": 180
+    },
+    "source": "Curated CWE templates with mutation augmentation (benchmark corpus, not scraped repositories)",
+    "variants_per_template": 10
+  },
+  "feature_blocks": {
+    "word_tfidf": "word 1-2 grams, lowercase, sublinear tf",
+    "char_tfidf": "char_wb 3-5 grams, lowercase, sublinear tf",
+    "structural": [
+      "sql_dynamic_concat",
+      "sql_select_dynamic",
+      "xss_reflection",
+      "secret_literal",
+      "command_sink",
+      "path_taint",
+      "weak_crypto",
+      "safe_parameterized",
+      "safe_output_encoding",
+      "safe_strong_crypto",
+      "safe_subprocess_list",
+      "taint_source",
+      "string_interpolation"
+    ]
+  },
+  "evaluation": {
+    "protocol": "One-vs-rest per CWE; 5-fold StratifiedGroupKFold hides entire templates",
+    "usage": "Scores the CWE reported by the rule engine; it is not a stand-alone detector",
+    "overall": {
+      "mean_roc_auc": 0.9519,
+      "mean_average_precision": 0.7219,
+      "cwe_attribution_accuracy": 0.9046,
+      "mean_probability_for_true_cwe": 0.6182
+    },
+    "per_language": {
+      "python": {
+        "strategy": "StratifiedGroupKFold by source template (unseen code templates)",
+        "folds": 5,
+        "samples": 540,
+        "safe_samples": 180,
+        "vulnerable_samples": 360,
+        "mean_roc_auc": 0.9464,
+        "mean_average_precision": 0.7131,
+        "cwe_attribution_accuracy": 0.8944,
+        "mean_probability_for_true_cwe": 0.6349,
+        "mean_max_score_on_safe": 0.572,
+        "per_cwe": {
+          "CWE-89": {
+            "roc_auc": 0.9841,
+            "average_precision": 0.8504,
+            "precision_at_0_5": 0.8154,
+            "recall_at_0_5": 0.8833,
+            "f1_at_0_5": 0.848,
+            "positive_samples": 60
+          },
+          "CWE-79": {
+            "roc_auc": 0.9245,
+            "average_precision": 0.6716,
+            "precision_at_0_5": 0.625,
+            "recall_at_0_5": 0.8333,
+            "f1_at_0_5": 0.7143,
+            "positive_samples": 60
+          },
+          "CWE-798": {
+            "roc_auc": 0.9084,
+            "average_precision": 0.7443,
+            "precision_at_0_5": 0.7959,
+            "recall_at_0_5": 0.65,
+            "f1_at_0_5": 0.7156,
+            "positive_samples": 60
+          },
+          "CWE-78": {
+            "roc_auc": 0.9557,
+            "average_precision": 0.5506,
+            "precision_at_0_5": 0.7143,
+            "recall_at_0_5": 0.8333,
+            "f1_at_0_5": 0.7692,
+            "positive_samples": 60
+          },
+          "CWE-22": {
+            "roc_auc": 0.9132,
+            "average_precision": 0.521,
+            "precision_at_0_5": 0.3878,
+            "recall_at_0_5": 0.3167,
+            "f1_at_0_5": 0.3486,
+            "positive_samples": 60
+          },
+          "CWE-327": {
+            "roc_auc": 0.9927,
+            "average_precision": 0.9407,
+            "precision_at_0_5": 0.8571,
+            "recall_at_0_5": 1.0,
+            "f1_at_0_5": 0.9231,
+            "positive_samples": 60
+          }
+        }
+      },
+      "java": {
+        "strategy": "StratifiedGroupKFold by source template (unseen code templates)",
+        "folds": 5,
+        "samples": 540,
+        "safe_samples": 180,
+        "vulnerable_samples": 360,
+        "mean_roc_auc": 0.9737,
+        "mean_average_precision": 0.7762,
+        "cwe_attribution_accuracy": 0.9667,
+        "mean_probability_for_true_cwe": 0.6853,
+        "mean_max_score_on_safe": 0.4541,
+        "per_cwe": {
+          "CWE-89": {
+            "roc_auc": 0.9999,
+            "average_precision": 0.999,
+            "precision_at_0_5": 1.0,
+            "recall_at_0_5": 0.8333,
+            "f1_at_0_5": 0.9091,
+            "positive_samples": 60
+          },
+          "CWE-79": {
+            "roc_auc": 0.964,
+            "average_precision": 0.6366,
+            "precision_at_0_5": 0.7143,
+            "recall_at_0_5": 0.8333,
+            "f1_at_0_5": 0.7692,
+            "positive_samples": 60
+          },
+          "CWE-798": {
+            "roc_auc": 0.9934,
+            "average_precision": 0.9531,
+            "precision_at_0_5": 0.7436,
+            "recall_at_0_5": 0.9667,
+            "f1_at_0_5": 0.8406,
+            "positive_samples": 60
+          },
+          "CWE-78": {
+            "roc_auc": 0.9604,
+            "average_precision": 0.8631,
+            "precision_at_0_5": 0.8,
+            "recall_at_0_5": 0.6667,
+            "f1_at_0_5": 0.7273,
+            "positive_samples": 60
+          },
+          "CWE-22": {
+            "roc_auc": 0.9624,
+            "average_precision": 0.5902,
+            "precision_at_0_5": 0.5652,
+            "recall_at_0_5": 0.4333,
+            "f1_at_0_5": 0.4906,
+            "positive_samples": 60
+          },
+          "CWE-327": {
+            "roc_auc": 0.9621,
+            "average_precision": 0.6153,
+            "precision_at_0_5": 0.7692,
+            "recall_at_0_5": 0.6667,
+            "f1_at_0_5": 0.7143,
+            "positive_samples": 60
+          }
+        }
+      },
+      "php": {
+        "strategy": "StratifiedGroupKFold by source template (unseen code templates)",
+        "folds": 5,
+        "samples": 540,
+        "safe_samples": 180,
+        "vulnerable_samples": 360,
+        "mean_roc_auc": 0.9357,
+        "mean_average_precision": 0.6765,
+        "cwe_attribution_accuracy": 0.8528,
+        "mean_probability_for_true_cwe": 0.5343,
+        "mean_max_score_on_safe": 0.5307,
+        "per_cwe": {
+          "CWE-89": {
+            "roc_auc": 0.9912,
+            "average_precision": 0.9405,
+            "precision_at_0_5": 0.8305,
+            "recall_at_0_5": 0.8167,
+            "f1_at_0_5": 0.8235,
+            "positive_samples": 60
+          },
+          "CWE-79": {
+            "roc_auc": 0.8631,
+            "average_precision": 0.3692,
+            "precision_at_0_5": 0.0,
+            "recall_at_0_5": 0.0,
+            "f1_at_0_5": 0.0,
+            "positive_samples": 60
+          },
+          "CWE-798": {
+            "roc_auc": 0.9117,
+            "average_precision": 0.4889,
+            "precision_at_0_5": 0.4915,
+            "recall_at_0_5": 0.4833,
+            "f1_at_0_5": 0.4874,
+            "positive_samples": 60
+          },
+          "CWE-78": {
+            "roc_auc": 0.9053,
+            "average_precision": 0.6,
+            "precision_at_0_5": 0.6667,
+            "recall_at_0_5": 0.6667,
+            "f1_at_0_5": 0.6667,
+            "positive_samples": 60
+          },
+          "CWE-22": {
+            "roc_auc": 0.9757,
+            "average_precision": 0.8477,
+            "precision_at_0_5": 1.0,
+            "recall_at_0_5": 0.5,
+            "f1_at_0_5": 0.6667,
+            "positive_samples": 60
+          },
+          "CWE-327": {
+            "roc_auc": 0.967,
+            "average_precision": 0.8126,
+            "precision_at_0_5": 0.9677,
+            "recall_at_0_5": 0.5,
+            "f1_at_0_5": 0.6593,
+            "positive_samples": 60
+          }
+        }
+      }
+    }
+  },
+  "artifact": "ml/artifacts/model.joblib"
+}

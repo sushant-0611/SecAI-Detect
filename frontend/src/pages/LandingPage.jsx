@@ -84,9 +84,9 @@ export const LandingPage = () => {
             <div className="w-12 h-12 bg-[#06B6D4]/15 rounded-xl flex items-center justify-center text-[#06B6D4] mb-6">
               <BarChart3 className="w-6 h-6" />
             </div>
-            <h3 className="text-xl font-bold text-white mb-3">Explainable Token Attribution</h3>
+            <h3 className="text-xl font-bold text-white mb-3">Explainable Model Attribution</h3>
             <p className="text-sm text-slate-400 leading-relaxed">
-              Every finding includes the exact code lines plus deterministic, SHAP-style token importance so reviewers can see why it was flagged.
+              Rule findings are scored by trained per-CWE ML detectors. Every finding shows the exact code lines, model confidence, and token-level contribution so reviewers can see why it was flagged.
             </p>
           </div>
           <div className="bg-[#172033] p-8 rounded-2xl border border-[#1E293B]">

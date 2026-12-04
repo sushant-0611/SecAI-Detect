@@ -121,6 +121,8 @@ async def upload_and_scan(
             "security_impact": f["security_impact"],
             "detection_method": f["detection_method"],
             "ai_confidence": f.get("ai_confidence", 0.92),
+            "ml_probability": f.get("ml_probability"),
+            "ml_label": f.get("ml_label"),
             "suggested_fix": f["suggested_fix"],
             "references": f["references"],
             "created_at": now
@@ -128,8 +130,10 @@ async def upload_and_scan(
         f_res = db.findings.insert_one(finding_doc)
         finding_id = str(f_res.inserted_id)
 
-        # Generate AI explanation (SHAP/LIME)
-        ai_exp = AIEngineService.predict_vulnerability(f["vulnerable_code"], f["vulnerability_name"])
+        # Generate AI explanation (trained detector attribution)
+        ai_exp = AIEngineService.predict_vulnerability(
+            f["vulnerable_code"], f["vulnerability_name"], language=lang, cwe_id=f["cwe_id"]
+        )
         exp_doc = {
             "finding_id": finding_id,
             "scan_id": scan_id,
@@ -141,6 +145,7 @@ async def upload_and_scan(
             "shap_values": ai_exp["shap_values"],
             "lime_explanation": ai_exp["lime_explanation"],
             "explanation_summary": ai_exp["explanation_summary"],
+            "model_confidence": ai_exp.get("model_confidence"),
             "created_at": now
         }
         exp_res = db.ai_explanations.insert_one(exp_doc)
@@ -158,6 +163,7 @@ async def upload_and_scan(
             shap_values=ai_exp["shap_values"],
             lime_explanation=ai_exp["lime_explanation"],
             explanation_summary=ai_exp["explanation_summary"],
+            model_confidence=ai_exp.get("model_confidence"),
             created_at=now
         )
 
@@ -176,6 +182,8 @@ async def upload_and_scan(
             security_impact=f["security_impact"],
             detection_method=f["detection_method"],
             ai_confidence=f.get("ai_confidence", 0.92),
+            ml_probability=f.get("ml_probability"),
+            ml_label=f.get("ml_label"),
             suggested_fix=f["suggested_fix"],
             references=f["references"],
             created_at=now,
@@ -250,6 +258,7 @@ def get_scan_detail(scan_id: str, current_user: dict = Depends(get_current_user)
                 shap_values=exp.get("shap_values"),
                 lime_explanation=exp.get("lime_explanation"),
                 explanation_summary=exp.get("explanation_summary", ""),
+                model_confidence=exp.get("model_confidence"),
                 created_at=exp.get("created_at", datetime.utcnow())
             )
 
@@ -268,6 +277,8 @@ def get_scan_detail(scan_id: str, current_user: dict = Depends(get_current_user)
             security_impact=f.get("security_impact"),
             detection_method=f.get("detection_method"),
             ai_confidence=f.get("ai_confidence"),
+            ml_probability=f.get("ml_probability"),
+            ml_label=f.get("ml_label"),
             suggested_fix=f.get("suggested_fix"),
             references=f.get("references", []),
             created_at=f.get("created_at", datetime.utcnow()),

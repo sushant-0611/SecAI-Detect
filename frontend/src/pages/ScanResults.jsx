@@ -127,7 +127,12 @@ export const ScanResults = () => {
                   </div>
                   <div>
                     <p className="text-slate-400 mb-1 font-semibold">Detection Method & Confidence:</p>
-                    <p className="text-[#06B6D4] font-semibold">{f.detection_method} ({f.ai_confidence * 100}% confidence)</p>
+                    <p className="text-[#06B6D4] font-semibold">{f.detection_method} ({f.ai_confidence * 100}% rule confidence)</p>
+                    {f.ml_probability != null && (
+                      <p className="text-[#22C55E] font-semibold mt-1">
+                        ML detector: {(f.ml_probability * 100).toFixed(1)}% match for {f.ml_label}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -145,7 +150,15 @@ export const ScanResults = () => {
 
                 {f.explanation && (
                   <div className="p-4 bg-[#172033] border border-[#1E293B] rounded-xl space-y-2">
-                    <p className="text-xs font-bold text-[#6366F1]">Explainable Token Attribution:</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-[#6366F1]">Explainable Model Attribution:</p>
+                      <span className="text-[11px] text-slate-400">
+                        {f.explanation.model_name} v{f.explanation.model_version}
+                        {f.explanation.model_confidence != null && (
+                          <> · {(f.explanation.model_confidence * 100).toFixed(1)}% model confidence</>
+                        )}
+                      </span>
+                    </div>
                     <p className="text-xs text-slate-300">{f.explanation.explanation_summary}</p>
                     <div className="flex flex-wrap gap-2 pt-1">
                       {f.explanation.important_tokens.map((tok, i) => (

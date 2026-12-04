@@ -45,11 +45,15 @@ export const Settings = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
           <div>
             <span className="text-xs text-slate-400 block mb-1">Detection Engine</span>
-            <span className="font-semibold text-white">Rule-Based Static Analyzer (CWE rules)</span>
+            <span className="font-semibold text-white">Hybrid: CWE rules + trained per-CWE ML detectors</span>
+          </div>
+          <div>
+            <span className="text-xs text-slate-400 block mb-1">Trained Model</span>
+            <span className="font-semibold text-white">SecAI-CWE-Detectors v1.0.0 (Python, Java, PHP)</span>
           </div>
           <div>
             <span className="text-xs text-slate-400 block mb-1">Explainability</span>
-            <span className="font-semibold text-white">Deterministic token attribution (SHAP-style)</span>
+            <span className="font-semibold text-white">Linear coefficient attribution (TF-IDF + structural features)</span>
           </div>
           <div>
             <span className="text-xs text-slate-400 block mb-1">Database Engine</span>

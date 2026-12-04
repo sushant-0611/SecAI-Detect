@@ -4,18 +4,18 @@ An end-to-end web platform that scans **Python (.py)**, **Java (.java)**, and **
 
 ## Features
 
-- **Hybrid detection engine** — rule-based static analysis for six CWE classes, combined with a CodeBERT-compatible explainability interface:
+- **Hybrid detection engine** — deterministic rules for six CWE classes plus a trained per-CWE machine-learning detector that scores each finding:
   - SQL Injection (CWE-89)
   - Cross-Site Scripting / XSS (CWE-79)
   - Hardcoded Credentials (CWE-798)
   - Command Injection (CWE-78)
   - Path Traversal (CWE-22)
   - Weak Cryptography (CWE-327)
-- **Explainable AI** — every finding carries important tokens, token importance scores, SHAP-style values, LIME-style weights, and a natural-language explanation. Attributions are deterministic: the same code always produces the same explanation.
+- **Explainable AI** — every finding carries important tokens, token importance scores, SHAP-style values, LIME-style weights, a model confidence, and a natural-language explanation. Attribution comes from the trained model's linear coefficients, so the same code always produces the same explanation.
 - **Multi-user JWT authentication** — registration/login with standard-library PBKDF2-HMAC-SHA256 password hashing and per-user data isolation.
-- **Security dashboard** — totals, severity distribution, language breakdown, average security score, and recent scans.
+- **Security dashboard** — totals, severity distribution, language breakdown, average security score, recent scans, and live model-quality metrics.
 - **PDF reports** — branded ReportLab report per scan with findings, evidence, XAI summaries, and remediation guidance.
-- **Optional MongoDB** — PyMongo with indexes. If MongoDB is not installed, the app automatically uses an embedded JSON store (`backend/storage/mock_db.json`) so it still works and keeps data across restarts.
+- **MongoDB or local fallback** — PyMongo with indexes, MongoDB Atlas-ready. If no database is reachable, the app automatically uses an embedded JSON store (`backend/storage/mock_db.json`) so it still works and keeps data across restarts.
 
 ## Quick Start (client machine)
 
@@ -26,7 +26,7 @@ Prerequisite: **Python 3.11 or newer** with "Add python.exe to PATH" enabled dur
 | Windows | Double-click `run.bat` |
 | macOS / Linux | Run `sh run.sh` |
 
-The first run creates `backend/venv`, installs dependencies (2–4 minutes), starts the server, and opens the browser at **http://127.0.0.1:8000**. The same server serves both the web UI and the API.
+The first run creates `backend/venv`, installs dependencies (2–4 minutes), generates `backend/.env` with a random `SECRET_KEY`, starts the server, and opens the browser at **http://127.0.0.1:8000**. The same server serves both the web UI and the API.
 
 Manual start after the first run:
 
@@ -35,7 +35,7 @@ backend/venv/Scripts/python backend/run.py     # Windows
 backend/venv/bin/python     backend/run.py     # macOS / Linux
 ```
 
-There is no Node.js, MongoDB, external scanner, or model download required to run the delivered build.
+No Node.js, MongoDB, external scanner, GPU, or model download is required. The trained model artifacts are committed in `backend/ml/artifacts/`.
 
 - Web UI: http://127.0.0.1:8000
 - API docs: http://127.0.0.1:8000/docs
@@ -43,15 +43,79 @@ There is no Node.js, MongoDB, external scanner, or model download required to ru
 
 ## What Model Was Trained?
 
-**None.** This build does not train or download a machine-learning model, and it does not call any external AI service. Detection is performed by a deterministic, built-in rule engine (regular-expression rules for the six CWE classes above), and the "explanation" layer computes deterministic token-importance scores from a SHA-256 hash of each token. Those scores are exposed through the same response structure a real CodeBERT + SHAP pipeline would use, so the UI, PDF report, and API contract do not change.
+A **per-language, per-CWE logistic-regression detector** is trained from scratch with scikit-learn and shipped as `backend/ml/artifacts/model.joblib`. It is not a downloaded checkpoint and no external AI service is called.
 
-This is intentional for an offline, easily deployable client build:
+**How it was built**
 
-- no GPU, PyTorch, model weights, datasets, or internet access needed;
-- identical results on every machine and every run;
-- no false claims of measured accuracy — the dashboard reports engine metadata instead of invented metrics.
+| Item | Detail |
+| --- | --- |
+| Task | One binary detector per CWE per language (18 models total) |
+| Features | Word TF-IDF (1–2 grams) + character TF-IDF (3–5 grams) + 13 structural security features (dynamic SQL concat, taint sources, dangerous sinks, parameterization/escaping/safe-crypto indicators) |
+| Training data | 162 hand-curated code templates (6 per CWE + 18 safe per language), expanded with 10 mutation variants each → **1,620 snippets**, 540 per language |
+| Split | `StratifiedGroupKFold` by template — the whole template is hidden from training, so metrics measure unseen code templates |
+| Artifact | `ml/artifacts/model.joblib` + `ml/artifacts/metrics.json` |
 
-To plug in a real fine-tuned CodeBERT checkpoint later, replace `AIEngineService.predict_vulnerability` in `backend/app/services/ai_engine.py` with model inference plus SHAP/LIME, keeping the same return keys (`model_name`, `model_version`, `explanation_type`, `important_tokens`, `token_importance`, `shap_values`, `lime_explanation`, `explanation_summary`). The rest of the application requires no changes.
+**Measured results (5-fold grouped cross-validation, unseen templates)**
+
+| Language | Mean ROC AUC | CWE attribution accuracy* |
+| --- | --- | --- |
+| Python | 0.946 | 89.4% |
+| Java | 0.974 | 96.7% |
+| PHP | 0.936 | 85.3% |
+| **Overall** | **0.952** | **90.5%** |
+
+\* Among snippets that really contain one of the six CWEs, the detector with the highest score matches the true CWE.
+
+How the model is used: the rule engine decides *that* a line is suspicious and which CWE applies; the trained detector answers *how likely* that snippet is an instance of that CWE. That probability is stored as `ml_probability`, shown in the UI, and used to explain the finding. The detector is deliberately **not** used as a stand-alone scanner — on safe code its scores are often not low enough to filter cleanly, and the rule engine already provides high-precision detection.
+
+Retrain at any time (artifacts are small, CPU-only, seconds to a minute):
+
+```bash
+cd backend
+venv/Scripts/python -m ml.train_model     # Windows
+venv/bin/python     -m ml.train_model     # macOS / Linux
+```
+
+Training data provenance: all templates were written for this project. Nothing was scraped from repositories or generated by an external model. The metrics describe performance on this curated benchmark, not on arbitrary real-world code; no claim of industry-level accuracy is made.
+
+The artifact is a trusted local file produced by the training script. Do not load `model.joblib` from untrusted sources (joblib/pickle can execute constructors).
+
+## MongoDB Atlas Setup
+
+The app works out of the box with the JSON fallback. To use MongoDB Atlas:
+
+1. **Create a cluster** in [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) (the free M0 tier is enough).
+2. **Database Access → Add New Database User** — create a user with a strong password.
+3. **Network Access → Add IP Address** — add your current public IP, or `0.0.0.0/0` for a short demo.
+4. **Connect → Drivers → Python** — copy the `mongodb+srv://...` connection string.
+5. Edit `backend/.env` (created on first run; template in `backend/.env.example`):
+
+   ```ini
+   MONGODB_URL="mongodb+srv://<user>:<url_encoded_password>@<cluster>.mongodb.net/?retryWrites=true&w=majority"
+   DATABASE_NAME="explainable_ai_vulnerability_db"
+   MONGODB_ALLOW_FALLBACK=false
+   ```
+
+   URL-encode special characters in the password (for example `@` → `%40`).
+
+6. **Verify before starting**:
+
+   ```bash
+   cd backend
+   venv/Scripts/python scripts/check_mongodb.py
+   ```
+
+   The script prints the masked target, server version, read/write result, collections, and user indexes. On failure it prints an Atlas checklist (cluster paused, user/password, IP allow-list, SRV URI, URL encoding, outbound 27017).
+
+7. Start the app. Indexes are created automatically on startup. Confirm the backend with:
+
+   ```bash
+   curl http://127.0.0.1:8000/health
+   ```
+
+   A healthy Atlas deployment reports `"database": "mongodb"` and `"database_target": "atlas"`.
+
+`MONGODB_ALLOW_FALLBACK=false` makes startup fail loudly instead of silently using the local store — recommended for production and client demos. Leave it `true` for offline development.
 
 ## Tech Stack
 
@@ -59,10 +123,11 @@ To plug in a real fine-tuned CodeBERT checkpoint later, replace `AIEngineService
 | --- | --- |
 | Frontend | React 18, Tailwind CSS, React Router, Recharts, Axios, Lucide |
 | Frontend build | Prebuilt `frontend/dist` served by FastAPI (esbuild + Tailwind CLI) |
-| Backend | Python 3.11, FastAPI, Pydantic v2, Uvicorn |
-| XAI | Deterministic token attribution (SHAP-style output), CodeBERT-compatible interface |
+| Backend | Python 3.11+, FastAPI, Pydantic v2, Uvicorn |
+| ML | scikit-learn 1.9 (TF-IDF + logistic regression), joblib artifacts |
+| XAI | Linear coefficient attribution over TF-IDF and structural features |
 | Static Analysis | Built-in CWE rule engine (no external tools) |
-| Database | MongoDB (PyMongo) or embedded JSON store |
+| Database | MongoDB / MongoDB Atlas (PyMongo) or embedded JSON store |
 | Reports | ReportLab PDF generation |
 | Tests | pytest + FastAPI TestClient |
 
@@ -71,27 +136,28 @@ To plug in a real fine-tuned CodeBERT checkpoint later, replace `AIEngineService
 ```
 run.bat / run.sh                # One-click launchers (create venv on first run)
 backend/
-├── run.py                      # Starts Uvicorn and opens the browser
+├── run.py                      # Creates .env on first run, starts Uvicorn, opens browser
 ├── app/
 │   ├── main.py                 # FastAPI app, CORS, lifespan, routers, SPA serving
 │   ├── api/routes/             # auth, scans, findings, reports, dashboard
 │   ├── core/                   # settings, JWT + PBKDF2 password hashing
-│   ├── database/               # MongoDB client, indexes, persistent JSON fallback
-│   ├── dependencies/           # current-user dependency
+│   ├── database/               # MongoDB/Atlas client, indexes, JSON fallback
 │   ├── schemas/                # Pydantic request/response models
-│   └── services/               # scanner, XAI engine, PDF report builder
-├── tests/                      # API, scanner, upload-flow, and report tests
+│   └── services/               # scanner, ML service, XAI engine, PDF report builder
+├── ml/
+│   ├── dataset.py              # Curated templates + mutation augmentation
+│   ├── features.py             # Structural security features (shared train/serve)
+│   ├── train_model.py          # Grouped CV, training, artifact writer
+│   └── artifacts/              # model.joblib + metrics.json (committed)
+├── scripts/check_mongodb.py    # Atlas/local connectivity and read/write check
+├── tests/                      # API, scanner, ML, upload-flow, and report tests
 ├── requirements.txt
 └── .env.example
 frontend/
 ├── dist/                       # Prebuilt production UI (committed)
-├── public/favicon.svg
 ├── src/                        # React source
-├── vite.config.js              # React plugin + /api proxy for development
 ├── tailwind.config.js
 └── package.json
-docs/
-└── screenshots/
 ```
 
 ## Development (optional)
@@ -104,13 +170,7 @@ npm install
 npm run dev        # http://localhost:5173, proxies /api to 127.0.0.1:8000
 ```
 
-Production build with Vite (when available):
-
-```bash
-npm run build
-```
-
-The committed `frontend/dist` was produced without Vite using:
+The committed `frontend/dist` was produced with:
 
 ```bash
 cd frontend
@@ -126,15 +186,20 @@ Run esbuild **before** Tailwind: esbuild emits its own raw `app.css` next to the
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `MONGODB_URL` | `mongodb://localhost:27017` | MongoDB connection string |
+| `MONGODB_URL` | `mongodb://localhost:27017` | Local or Atlas connection string (`mongodb+srv://...`) |
 | `DATABASE_NAME` | `explainable_ai_vulnerability_db` | Database name |
-| `SECRET_KEY` | change-me | JWT signing key — **change in production** |
+| `MONGODB_CONNECT_TIMEOUT_MS` | `3000` | Connection and server-selection timeout |
+| `MONGODB_ALLOW_FALLBACK` | `true` | Use the JSON store when the database is unreachable; `false` fails fast |
+| `MONGODB_APP_NAME` | `SecAI-Detect` | Application name reported to MongoDB |
+| `SECRET_KEY` | generated by `run.py` | JWT signing key — **change in production** |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `1440` | Token lifetime |
 | `STORAGE_UPLOAD_DIR` | `./storage/uploads` | Uploaded source files |
 | `STORAGE_REPORT_DIR` | `./storage/reports` | Generated PDF reports |
-| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins (only needed for the Vite dev server) |
+| `ENABLE_ML_ENGINE` | `true` | Enable the trained detectors |
+| `ML_ARTIFACT_PATH` | empty | Override the default `ml/artifacts/model.joblib` |
+| `CORS_ORIGINS` | localhost:5173 entries | Allowed origins (only needed for the Vite dev server) |
 
-The app runs without a `.env` file using these defaults. Copy `backend/.env.example` to `backend/.env` to override them.
+The app runs without a `.env` file using these defaults. `run.py` copies `.env.example` to `.env` with a fresh secret on first launch.
 
 ## API Reference
 
@@ -152,9 +217,12 @@ All routes are prefixed with `/api`.
 | GET | `/findings` | All findings for the current user |
 | GET | `/findings/{id}` | Single finding with explanation |
 | GET | `/dashboard/summary` | Aggregate counts and average score |
-| GET | `/dashboard/statistics` | Language distribution, recent scans, engine metadata |
+| GET | `/dashboard/statistics` | Language distribution, recent scans, live model metrics |
+| GET | `/dashboard/model` | Model card: artifact info, per-language / per-CWE metrics |
 | POST | `/reports/generate` | Generate a PDF report for a scan |
 | GET | `/reports/{id}/download` | Download the generated PDF (JWT required) |
+
+Each finding includes `ai_confidence` (rule confidence), `ml_probability` (trained detector score for the reported CWE), and an `explanation` object with the attribution details.
 
 ## Testing
 
@@ -167,23 +235,25 @@ venv/Scripts/python -m pytest        # Windows
 The suite covers:
 
 - scanner rules for Python, Java, and PHP (including safe parameterized code and comments)
+- trained detector scoring and structural feature layout
 - deterministic XAI output
 - authentication, duplicate registration, bad credentials
 - upload validation (extension, language, empty file)
-- full scan → findings → dashboard → PDF report flow
+- full scan → findings → dashboard → model card → PDF report flow
 - cross-user authorization (a user cannot read/delete another user's scan or report)
 - PDF generation with HTML/XML-special characters in code
 - SPA/root serving behavior
 
-Current status: **19 tests passing**.
+Current status: **22 tests passing**.
 
 ## Detection Notes and Limitations
 
 - The rule engine is intentionally lightweight and runs fully offline; it is not a replacement for a production SAST tool.
-- The bundled explainability layer produces deterministic token attributions through a CodeBERT-compatible interface; no trained model is shipped.
+- The ML detectors are trained on a small curated benchmark (162 templates). The reported grouped-CV metrics measure transfer to unseen templates in that benchmark; real-world accuracy will vary and is not guaranteed.
+- The ML layer validates and explains rule findings. It does not add findings on its own.
 - Uploads are limited to 2 MB and the three documented languages.
-- The embedded JSON store is suitable for single-user/demo deployments. For multi-user production use, start MongoDB.
-- The Vite production build requires Node.js; the delivered `frontend/dist` is already built, so Node.js is not needed to run the app.
+- The embedded JSON store is suitable for single-user/demo deployments. For multi-user production use, connect MongoDB Atlas with `MONGODB_ALLOW_FALLBACK=false`.
+- The delivered `frontend/dist` is already built, so Node.js is not needed to run the app.
 
 ## License & Attribution
 

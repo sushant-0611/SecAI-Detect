@@ -1,6 +1,8 @@
 import pytest
 from app.services.scanner_service import HybridScannerService
 from app.services.ai_engine import AIEngineService
+from app.services.ml_service import ml_service
+from ml.features import FEATURE_NAMES, StructuralFeatures
 
 
 PYTHON_VULNERABLE = '''import os
@@ -91,11 +93,38 @@ def test_identify_language(filename, expected):
 
 
 def test_ai_engine_is_deterministic():
-    first = AIEngineService.predict_vulnerability('cursor.execute("x" + y)', "SQL Injection")
-    second = AIEngineService.predict_vulnerability('cursor.execute("x" + y)', "SQL Injection")
+    first = AIEngineService.predict_vulnerability(
+        'cursor.execute("x" + y)', "SQL Injection", language="python", cwe_id="CWE-89"
+    )
+    second = AIEngineService.predict_vulnerability(
+        'cursor.execute("x" + y)', "SQL Injection", language="python", cwe_id="CWE-89"
+    )
     assert first == second
     assert first["important_tokens"]
     assert all(token.isidentifier() or token.isdigit() for token in first["important_tokens"])
     assert len(first["shap_values"]) == len(first["important_tokens"])
     assert 0.0 <= first["model_confidence"] <= 1.0
     assert "SQL Injection" in first["explanation_summary"]
+
+
+@pytest.mark.skipif(not ml_service.available, reason="trained artifacts not present")
+def test_ml_detector_scores_matching_cwe_highest():
+    code = 'cursor.execute("SELECT * FROM users WHERE id = " + user_id)'
+    scores = ml_service.score_all("python", code)
+    assert scores["CWE-89"] > 0.5
+    assert scores["CWE-89"] == max(scores.values())
+
+
+@pytest.mark.skipif(not ml_service.available, reason="trained artifacts not present")
+def test_scanner_attaches_ml_probability():
+    findings = HybridScannerService.scan_code("app.py", 'password = "SuperSecret123"', "python")
+    assert findings
+    finding = next(item for item in findings if item["cwe_id"] == "CWE-798")
+    assert 0.0 <= finding["ml_probability"] <= 1.0
+    assert finding["ml_label"] == "CWE-798"
+
+
+def test_structural_features_match_declared_names():
+    vector = StructuralFeatures().transform(['cursor.execute("SELECT " + user_id)'])[0]
+    assert len(vector) == len(FEATURE_NAMES)
+    assert vector[FEATURE_NAMES.index("sql_dynamic_concat")] == 1.0

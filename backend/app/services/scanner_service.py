@@ -1,6 +1,8 @@
 import re
 from typing import List, Dict, Any
 
+from app.services.ml_service import ml_service
+
 
 class HybridScannerService:
     @staticmethod
@@ -157,5 +159,10 @@ class HybridScannerService:
                     "suggested_fix": "Use strong cryptographic hash functions such as SHA-256, SHA-3, or Argon2/bcrypt for passwords.",
                     "references": ["https://cwe.mitre.org/data/definitions/327.html"]
                 })
+
+        for finding in findings:
+            probability = ml_service.score(language, finding["vulnerable_code"], finding["cwe_id"])
+            finding["ml_probability"] = probability
+            finding["ml_label"] = finding["cwe_id"] if probability is not None else None
 
         return findings
