@@ -58,7 +58,7 @@ export const CodeUpload = () => {
     <div className="max-w-4xl mx-auto space-y-8">
       <div>
         <h1 className="text-2xl font-bold text-white tracking-tight">Source Code Security Upload</h1>
-        <p className="text-xs text-slate-400 mt-1">Upload Python, Java, or PHP source code for Hybrid AI & Static Analysis scan</p>
+        <p className="text-xs text-slate-400 mt-1">Upload Python, Java, or PHP source code for static analysis and token attribution</p>
       </div>
 
       {error && (
@@ -134,7 +134,7 @@ export const CodeUpload = () => {
           className="w-full py-4 bg-[#6366F1] hover:bg-[#5254D8] text-white font-semibold rounded-xl shadow-lg shadow-[#6366F1]/25 flex items-center justify-center space-x-2 transition-all disabled:opacity-50"
         >
           <Cpu className="w-5 h-5 animate-pulse" />
-          <span>{loading ? 'Running Hybrid AI & Static Analysis...' : 'Initiate Security Scan'}</span>
+          <span>{loading ? 'Running static analysis...' : 'Initiate Security Scan'}</span>
           <ArrowRight className="w-5 h-5" />
         </button>
       </form>

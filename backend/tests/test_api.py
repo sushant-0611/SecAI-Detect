@@ -8,6 +8,16 @@ client = TestClient(app)
 def test_root():
     response = client.get("/")
     assert response.status_code == 200
+    content_type = response.headers.get("content-type", "")
+    if "application/json" in content_type:
+        assert response.json()["status"] == "online"
+    else:
+        assert "text/html" in content_type
+
+
+def test_status():
+    response = client.get("/status")
+    assert response.status_code == 200
     assert response.json()["status"] == "online"
 
 

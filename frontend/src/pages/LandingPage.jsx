@@ -39,13 +39,13 @@ export const LandingPage = () => {
         <div className="absolute inset-0 bg-gradient-to-tr from-[#6366F1]/10 via-transparent to-[#06B6D4]/10 rounded-3xl filter blur-3xl pointer-events-none"></div>
         <div className="inline-flex items-center space-x-2 px-4 py-2 bg-[#172033] border border-[#1E293B] rounded-full text-xs font-medium text-[#06B6D4] mb-8">
           <Cpu className="w-4 h-4" />
-          <span>Powered by CodeBERT, Semgrep & SHAP Explainable AI</span>
+          <span>Static Analysis + Explainable Token Attribution</span>
         </div>
         <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-tight mb-6">
           Early Detection & Explainable AI for Source Code Vulnerabilities
         </h1>
         <p className="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto mb-10">
-          A hybrid security scanning platform combining Static Analysis, CodeBERT deep learning models, and SHAP token-level attribution to detect and explain vulnerabilities in Python, Java, and PHP code.
+          A security scanning platform combining rule-based static analysis with explainable token attribution to detect and explain vulnerabilities in Python, Java, and PHP code.
         </p>
         <div className="flex items-center justify-center space-x-4">
           <Link
@@ -75,18 +75,18 @@ export const LandingPage = () => {
             <div className="w-12 h-12 bg-[#6366F1]/15 rounded-xl flex items-center justify-center text-[#6366F1] mb-6">
               <Cpu className="w-6 h-6" />
             </div>
-            <h3 className="text-xl font-bold text-white mb-3">CodeBERT + ML Engine</h3>
+            <h3 className="text-xl font-bold text-white mb-3">Hybrid Detection Engine</h3>
             <p className="text-sm text-slate-400 leading-relaxed">
-              Fine-tuned transformer model classifying source-code samples into vulnerability categories with high accuracy and low false positive rate.
+              Built-in CWE rules detect SQL injection, XSS, hardcoded secrets, command injection, path traversal and weak cryptography.
             </p>
           </div>
           <div className="bg-[#172033] p-8 rounded-2xl border border-[#1E293B]">
             <div className="w-12 h-12 bg-[#06B6D4]/15 rounded-xl flex items-center justify-center text-[#06B6D4] mb-6">
               <BarChart3 className="w-6 h-6" />
             </div>
-            <h3 className="text-xl font-bold text-white mb-3">Explainable AI (SHAP & LIME)</h3>
+            <h3 className="text-xl font-bold text-white mb-3">Explainable Token Attribution</h3>
             <p className="text-sm text-slate-400 leading-relaxed">
-              Token-level feature attribution highlighting exact code regions and words that triggered the vulnerability classification.
+              Every finding includes the exact code lines plus deterministic, SHAP-style token importance so reviewers can see why it was flagged.
             </p>
           </div>
           <div className="bg-[#172033] p-8 rounded-2xl border border-[#1E293B]">
@@ -95,7 +95,7 @@ export const LandingPage = () => {
             </div>
             <h3 className="text-xl font-bold text-white mb-3">Multi-Language Support</h3>
             <p className="text-sm text-slate-400 leading-relaxed">
-              Native analysis for Python (.py), Java (.java), and PHP (.php) using Semgrep, Bandit, and secure coding rule sets.
+              Native analysis for Python (.py), Java (.java), and PHP (.php) using built-in language-aware security rule sets.
             </p>
           </div>
         </div>

@@ -1,7 +1,27 @@
 import json
 import os
+import threading
 import uuid
 from datetime import datetime
+
+COLLECTIONS = ["users", "scans", "findings", "ai_explanations", "reports", "model_metrics", "audit_logs"]
+
+DEFAULT_STORAGE_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "storage",
+    "mock_db.json",
+)
+
+
+def _json_ready(value):
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if isinstance(value, dict):
+        return {key: _json_ready(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_json_ready(item) for item in value]
+    return value
+
 
 class MockObjectId(str):
     @classmethod
@@ -11,6 +31,7 @@ class MockObjectId(str):
     @classmethod
     def validate(cls, v, info=None):
         return str(v)
+
 
 class MockCursor:
     def __init__(self, data):
@@ -49,10 +70,12 @@ class MockCursor:
             res = res[:self._limit]
         return iter(res)
 
+
 class MockCollection:
-    def __init__(self, name, store):
+    def __init__(self, name, database):
         self.name = name
-        self.store = store
+        self.db = database
+        self.store = database._store
         if self.name not in self.store:
             self.store[self.name] = []
 
@@ -60,27 +83,25 @@ class MockCollection:
         return self.store[self.name]
 
     def insert_one(self, document):
-        doc = dict(document)
+        doc = _json_ready(dict(document))
         if "_id" not in doc:
             doc["_id"] = str(uuid.uuid4())
         else:
             doc["_id"] = str(doc["_id"])
         self._get_docs().append(doc)
+        self.db.save()
+
         class Res:
             inserted_id = doc["_id"]
+
         return Res()
 
     def find_one(self, query=None):
         docs = self._get_docs()
         if not query:
-            return docs[0] if docs else None
+            return dict(docs[0]) if docs else None
         for doc in docs:
-            match = True
-            for k, v in query.items():
-                if doc.get(k) != v:
-                    match = False
-                    break
-            if match:
+            if all(doc.get(k) == v for k, v in query.items()):
                 return dict(doc)
         return None
 
@@ -88,78 +109,108 @@ class MockCollection:
         docs = self._get_docs()
         if not query:
             return MockCursor([dict(d) for d in docs])
-        filtered = []
-        for doc in docs:
-            match = True
-            for k, v in query.items():
-                if doc.get(k) != v:
-                    match = False
-                    break
-            if match:
-                filtered.append(dict(doc))
+        filtered = [dict(d) for d in docs if all(d.get(k) == v for k, v in query.items())]
         return MockCursor(filtered)
 
     def update_one(self, query, update):
         doc = self.find_one(query)
         if doc:
-            docs = self._get_docs()
-            for d in docs:
-                if d["_id"] == doc["_id"]:
+            for stored in self._get_docs():
+                if stored["_id"] == doc["_id"]:
                     if "$set" in update:
-                        d.update(update["$set"])
+                        stored.update(_json_ready(update["$set"]))
                     break
+            self.db.save()
+
         class Res:
             modified_count = 1 if doc else 0
+
         return Res()
 
     def delete_one(self, query):
         doc = self.find_one(query)
         if doc:
-            docs = self._get_docs()
-            self.store[self.name] = [d for d in docs if d["_id"] != doc["_id"]]
+            self.store[self.name] = [d for d in self._get_docs() if d["_id"] != doc["_id"]]
+            self.db.save()
+
         class Res:
             deleted_count = 1 if doc else 0
+
         return Res()
 
     def delete_many(self, query):
         docs = self._get_docs()
         matched = [d for d in docs if all(d.get(k) == v for k, v in (query or {}).items())]
         if matched:
-            self.store[self.name] = [d for d in docs if d not in matched]
+            self.store[self.name] = [d for d in self._get_docs() if d not in matched]
+            self.db.save()
+
         class Res:
             deleted_count = len(matched)
+
         return Res()
 
     def count_documents(self, query):
-        cursor = self.find(query)
-        return len(cursor.data)
+        return len(self.find(query).data)
 
     def create_index(self, keys, **kwargs):
         return "index_created"
 
     def aggregate(self, pipeline):
-        # Basic support for stats aggregation
         docs = self._get_docs()
-        # If pipeline has $group or similar
         return iter([
             {
                 "_id": None,
                 "total_scans": len(docs),
-                "total_vulnerabilities": sum(d.get("total_findings", 0) for d in docs)
+                "total_vulnerabilities": sum(d.get("total_findings", 0) for d in docs),
             }
         ])
 
+
 class MockDatabase(dict):
-    def __init__(self, db_name):
+    """Tiny MongoDB-compatible store used when no MongoDB server is available.
+
+    State is persisted to a JSON file so demo data survives restarts.
+    """
+
+    def __init__(self, db_name, storage_path=DEFAULT_STORAGE_PATH):
         super().__init__()
         self.db_name = db_name
-        self._store = {}
-        # Prepopulate collections
-        for col in ["users", "scans", "findings", "ai_explanations", "reports", "model_metrics", "audit_logs"]:
-            self._store[col] = []
+        self._path = storage_path
+        self._lock = threading.RLock()
+        self._store = {name: [] for name in COLLECTIONS}
+        self._load()
+
+    def _load(self):
+        if not self._path or not os.path.isfile(self._path):
+            return
+        try:
+            with open(self._path, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+            for name in COLLECTIONS:
+                if isinstance(data.get(name), list):
+                    self._store[name] = data[name]
+        except Exception:
+            # Corrupt state should never block startup.
+            pass
+
+    def save(self):
+        if not self._path:
+            return
+        with self._lock:
+            try:
+                os.makedirs(os.path.dirname(self._path), exist_ok=True)
+                tmp_path = f"{self._path}.tmp"
+                with open(tmp_path, "w", encoding="utf-8") as handle:
+                    json.dump(self._store, handle, ensure_ascii=False)
+                os.replace(tmp_path, self._path)
+            except Exception:
+                pass
 
     def __getitem__(self, name):
-        return MockCollection(name, self._store)
+        return MockCollection(name, self)
 
     def __getattr__(self, name):
-        return MockCollection(name, self._store)
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return MockCollection(name, self)

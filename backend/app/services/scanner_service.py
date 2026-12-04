@@ -52,7 +52,7 @@ class HybridScannerService:
                     "vulnerable_code": line_str,
                     "technical_explanation": "User-supplied input is directly concatenated, formatted, or interpolated into a database query without proper parameterization, allowing an attacker to manipulate SQL commands.",
                     "security_impact": "Unauthorized database read, data modification, table deletion, or full database compromise.",
-                    "detection_method": "Hybrid Static Analysis & CodeBERT",
+                    "detection_method": "Rule-Based Static Analysis",
                     "ai_confidence": 0.96,
                     "suggested_fix": "Use parameterized queries or ORM query builders (prepared statements) instead of string formatting or concatenation.",
                     "references": ["https://cwe.mitre.org/data/definitions/89.html", "https://owasp.org/www-community/attacks/SQL_Injection"]

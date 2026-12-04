@@ -105,7 +105,7 @@ class ReportService:
         elements.append(Spacer(1, 15))
 
         # Findings Section
-        elements.append(Paragraph("Detailed Vulnerability Findings & AI Explanations", heading_style))
+        elements.append(Paragraph("Detailed Vulnerability Findings & Explanations", heading_style))
         elements.append(HRFlowable(width="100%", thickness=0.8, color=colors.HexColor('#CBD5E1'), spaceAfter=10))
 
         if not findings:
@@ -121,7 +121,7 @@ class ReportService:
                     [Paragraph("<b>Vulnerable Code:</b>", body_style), Paragraph(_e(f.get('vulnerable_code', '')), code_style)],
                     [Paragraph("<b>Technical Explanation:</b>", body_style), Paragraph(_e(f.get('technical_explanation', '')), body_style)],
                     [Paragraph("<b>Security Impact:</b>", body_style), Paragraph(_e(f.get('security_impact', '')), body_style)],
-                    [Paragraph("<b>AI Confidence:</b>", body_style), Paragraph(f"{float(f.get('ai_confidence', 0.92)) * 100:.1f}% ({_e(f.get('detection_method', 'Hybrid CodeBERT'))})", body_style)],
+                    [Paragraph("<b>Confidence:</b>", body_style), Paragraph(f"{float(f.get('ai_confidence', 0.92)) * 100:.1f}% ({_e(f.get('detection_method', 'Rule-Based Static Analysis'))})", body_style)],
                     [Paragraph("<b>Suggested Fix:</b>", body_style), Paragraph(_e(f.get('suggested_fix', '')), body_style)],
                 ]
 

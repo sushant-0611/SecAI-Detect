@@ -78,7 +78,7 @@ def test_full_scan_report_flow():
 
     first = scan["findings"][0]
     assert first["explanation"]["important_tokens"]
-    assert first["explanation"]["model_name"] == "CodeBERT-Vulnerability-Classifier"
+    assert first["explanation"]["model_name"] == "Heuristic-Token-Attribution-Engine"
 
     scan_id = scan["id"]
 

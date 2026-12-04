@@ -98,7 +98,7 @@ export const ScanResults = () => {
 
       {/* Findings List */}
       <div className="bg-[#172033] border border-[#1E293B] rounded-2xl p-6 space-y-6">
-        <h3 className="text-lg font-bold text-white">Detected Vulnerabilities & AI Explanations</h3>
+        <h3 className="text-lg font-bold text-white">Detected Vulnerabilities & Explanations</h3>
 
         {scan.findings && scan.findings.length > 0 ? (
           <div className="space-y-4">
@@ -126,7 +126,7 @@ export const ScanResults = () => {
                     <p className="font-mono text-white">{f.file_path} (Line {f.start_line})</p>
                   </div>
                   <div>
-                    <p className="text-slate-400 mb-1 font-semibold">Detection Method & AI Confidence:</p>
+                    <p className="text-slate-400 mb-1 font-semibold">Detection Method & Confidence:</p>
                     <p className="text-[#06B6D4] font-semibold">{f.detection_method} ({f.ai_confidence * 100}% confidence)</p>
                   </div>
                 </div>
@@ -145,7 +145,7 @@ export const ScanResults = () => {
 
                 {f.explanation && (
                   <div className="p-4 bg-[#172033] border border-[#1E293B] rounded-xl space-y-2">
-                    <p className="text-xs font-bold text-[#6366F1]">Explainable AI (SHAP & Token Attribution):</p>
+                    <p className="text-xs font-bold text-[#6366F1]">Explainable Token Attribution:</p>
                     <p className="text-xs text-slate-300">{f.explanation.explanation_summary}</p>
                     <div className="flex flex-wrap gap-2 pt-1">
                       {f.explanation.important_tokens.map((tok, i) => (

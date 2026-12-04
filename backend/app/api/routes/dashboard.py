@@ -56,12 +56,11 @@ def get_dashboard_statistics(current_user: dict = Depends(get_current_user)):
         "language_distribution": language_stats,
         "recent_scans": recent_scans,
         "model_metrics": {
-            "model_name": "CodeBERT-Vulnerability-Classifier",
-            "accuracy": 0.945,
-            "precision": 0.938,
-            "recall": 0.952,
-            "f1_score": 0.945,
-            "false_positive_rate": 0.038,
-            "inference_time_ms": 42.5
+            "model_name": "Heuristic-Token-Attribution-Engine",
+            "model_version": "1.0.0",
+            "detection_engine": "Rule-based static analysis",
+            "explanation_method": "Deterministic token attribution (SHAP-style)",
+            "supported_languages": ["python", "java", "php"],
+            "detection_categories": 6
         }
     }

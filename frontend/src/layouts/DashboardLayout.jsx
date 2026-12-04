@@ -70,9 +70,9 @@ export const DashboardLayout = () => {
         <div className="p-4 mx-4 mb-4 bg-[#172033] rounded-xl border border-[#1E293B]">
           <div className="flex items-center space-x-2 text-xs font-semibold text-[#22C55E] mb-1">
             <span className="w-2 h-2 rounded-full bg-[#22C55E] animate-pulse"></span>
-            <span>CodeBERT + SHAP Active</span>
+            <span>Static Analysis + XAI Active</span>
           </div>
-          <p className="text-[11px] text-slate-400">Model: v1.4.2 (PyTorch)</p>
+          <p className="text-[11px] text-slate-400">Engine: v1.0.0 (rule-based)</p>
         </div>
 
         {/* User Profile & Logout */}

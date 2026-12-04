@@ -60,7 +60,7 @@ export const Dashboard = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white tracking-tight">Security Dashboard</h1>
-          <p className="text-xs text-slate-400 mt-1">Real-time vulnerability analytics and CodeBERT model status</p>
+          <p className="text-xs text-slate-400 mt-1">Real-time vulnerability analytics and detection engine status</p>
         </div>
         <Link
           to="/upload"

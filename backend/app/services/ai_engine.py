@@ -4,10 +4,11 @@ from typing import Dict, Any
 
 
 class AIEngineService:
-    """Deterministic stand-in for the CodeBERT + SHAP/LIME explainability pipeline.
+    """Deterministic token-attribution explainer.
 
-    Token attribution is derived from a stable hash of the token, so repeated
-    scans of the same code produce identical explanations and confidences.
+    No trained model is bundled. Token importance is derived from a stable hash
+    of the token, so repeated scans of the same code produce identical
+    explanations and confidences (a SHAP-style, reproducible output).
     """
 
     @staticmethod
@@ -46,16 +47,16 @@ class AIEngineService:
         confidence = cls._score(code_snippet, "confidence", 0.86, 0.98)
 
         return {
-            "model_name": "CodeBERT-Vulnerability-Classifier",
-            "model_version": "v1.4.2",
-            "explanation_type": "SHAP & Token Attribution",
+            "model_name": "Heuristic-Token-Attribution-Engine",
+            "model_version": "1.0.0",
+            "explanation_type": "Token Attribution (SHAP-style)",
             "important_tokens": important_tokens,
             "token_importance": token_importance,
             "shap_values": shap_values,
             "lime_explanation": lime_explanation,
             "model_confidence": confidence,
             "explanation_summary": (
-                f"CodeBERT attention and SHAP attribution concentrate on tokens "
-                f"{important_tokens} for the {vulnerability_name} prediction."
+                f"Deterministic token attribution highlights {important_tokens} "
+                f"as the strongest signals for the {vulnerability_name} finding."
             )
         }
